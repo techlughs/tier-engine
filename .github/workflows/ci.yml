@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: meter
+          POSTGRES_PASSWORD: meterpass
+          POSTGRES_DB: meterpulse
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run migrate
+        env:
+          DATABASE_URL: postgres://meter:meterpass@localhost:5432/meterpulse
+          JWT_SECRET: ci_jwt_secret_minimum_16_chars
+          WEBHOOK_SECRET: ci_webhook_secret_minimum_16_chars
+      - run: npm test
+        env:
+          DATABASE_URL: postgres://meter:meterpass@localhost:5432/meterpulse
+          JWT_SECRET: ci_jwt_secret_minimum_16_chars
+          WEBHOOK_SECRET: ci_webhook_secret_minimum_16_chars

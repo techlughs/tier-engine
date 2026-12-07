@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: meterpulse-db
+    environment:
+      POSTGRES_USER: meter
+      POSTGRES_PASSWORD: meterpass
+      POSTGRES_DB: meterpulse
+    ports:
+      - "5434:5432"
+    volumes:
+      - meterpulse_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meter -d meterpulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  meterpulse_pgdata:
